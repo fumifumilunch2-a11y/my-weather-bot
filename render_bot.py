@@ -2,8 +2,12 @@ import discord
 from discord import app_commands
 import requests
 import os
+import time
+import xml.etree.ElementTree as ET
+from flask import Flask
+import threading
 
-# 💡 トークンはRenderの設定画面から安全に読み込むようにしたよ！
+# 💡 Discordトークンの読み込み
 TOKEN = os.getenv("DISCORD_TOKEN")
 
 class MyBot(discord.Client):
@@ -18,64 +22,171 @@ client = MyBot()
 
 @client.event
 async def on_ready():
-    print(f" {client.user.name} がRender上で起動したよ！")
+    print(f"📡 {client.user.name} がサイバーシステムとしてRender上でオンラインになりました！")
 
-# 🌤️ お天気コマンド： /weather
-@client.tree.command(name="weather", description="現在の名古屋市瑞穂区の最新天気をリアルタイムに教えるよ")
+# 🖥️ 超機能統合コマンド： /weather
+@client.tree.command(name="weather", description="天気、コロナ、GAFA稼働、地震、トレンドニュースをリアルタイム表示します")
 async def weather_command(interaction: discord.Interaction):
-    # 返事が遅れてエラーにならないように、先に「考えてるよ」状態にする
+    # 応答遅延によるDiscord側のタイムアウト（3秒ルール）を防ぐため、先に保留（考え中）にする
     await interaction.response.defer()
 
+    # --- 1. 名古屋市瑞穂区のお天気情報取得 ---
     lat = 35.12
     lon = 136.93
-    url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia%2FTokyo"
-
+    weather_url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia%2FTokyo"
+    
+    weather_text = "ERROR"
+    temp = "--"
+    humidity = "--"
     try:
-        response = requests.get(url, timeout=5)
-        data = response.json()
-        
-        current = data["current"]
-        temp = current["temperature_2m"]       
-        humidity = current["relative_humidity_2m"] 
-        code = current["weather_code"]         
+        w_response = requests.get(weather_url, timeout=3)
+        if w_response.status_code == 200:
+            w_data = w_response.json()
+            current = w_data["current"]
+            temp = current["temperature_2m"]       
+            humidity = current["relative_humidity_2m"] 
+            code = current["weather_code"]         
 
-        # 天気コードを日本語と絵文字に変換
-        weather_dict = {
-            0: "☀️ 快晴（お出かけ日和！）",
-            1: "🌤️ 晴れ", 2: "⛅ 晴れ時々曇り", 3: "☁️ 曇り",
-            45: "🌫️ 霧", 48: "🌫️ 霧",
-            51: "🌧️ 小雨", 53: "🌧️ 小雨", 55: "🌧️ 小雨",
-            61: "☔ 雨（傘を持っていこう）", 63: "☔ しっかりした雨", 65: "🌊 激しい大雨",
-            71: "❄️ 雪", 73: "❄️ 雪", 75: "❄️ 大雪",
-            80: "🌦️ にわか雨", 81: "🌦️ 強いにわか雨", 82: "⛈️ 雷雨"
-        }
-        
-        weather_text = weather_dict.get(code, "🌈 謎の天気（外を見てみて！）")
-
-        reply_msg = (
-            f"📍 **名古屋市瑞穂区周辺の最新お天気**\n"
-            f"------------------------------------\n"
-            f"現在の天気： {weather_text}\n"
-            f"現在の気温： **{temp}℃**\n"
-            f"現在の湿度： **{humidity}%**\n"
-            f"------------------------------------\n"
-            f"🏠 クラウドサーバー（Render）から24時間配信中！"
-        )
-
+            weather_dict = {
+                0: "☀️ 快晴 (Clear)",
+                1: "🌤️ 晴れ (Mainly Clear)", 2: "⛅ 晴れ時々曇り (Partly Cloudy)", 3: "☁️ 曇り (Overcast)",
+                45: "🌫️ 霧 (Fog)", 48: "🌫️ 霧氷 (Depositing Rime Fog)",
+                51: "🌧️ 小雨 (Drizzle)", 53: "🌧️ 小雨 (Drizzle)", 55: "🌧️ 小雨 (Drizzle)",
+                61: "☔ 雨 (Slight Rain)", 63: "☔ しっかりした雨 (Moderate Rain)", 65: "🌊 激しい大雨 (Heavy Rain)",
+                71: "❄️ 軽微な雪 (Slight Snow)", 73: "❄️ 雪 (Moderate Snow)", 75: "❄️ 大雪 (Heavy Snow)",
+                80: "🌦️ にわか雨 (Slight Showers)", 81: "🌦️ 強いにわか雨 (Moderate Showers)", 82: "⛈️ 雷雨 (Violent Showers)"
+            }
+            weather_text = weather_dict.get(code, "🌈 不明な大気シグナル")
     except Exception as e:
-        reply_msg = f" 天気情報の取得に失敗しちゃった…（エラー: {e}）"
+        print(f"Weather API Error: {e}")
 
+    # --- 2. 最新コロナ統計情報取得（日本の実データ） ---
+    covid_text = "⚠️ コロナ統計データの受信に失敗"
+    try:
+        covid_url = "https://disease.sh/v3/covid-19/countries/japan?strict=true"
+        c_response = requests.get(covid_url, timeout=3)
+        if c_response.status_code == 200:
+            c_data = c_response.json()
+            active_cases = c_data.get("active", 0)
+            today_cases = c_data.get("todayCases", 0)
+            total_cases = c_data.get("cases", 0)
+            
+            covid_text = (
+                f"・現在治療中   : {active_cases:,} 名\n"
+                f"・本日の新規   : +{today_cases:,} 名\n"
+                f"・国内累計感染 : {total_cases:,} 名"
+            )
+    except Exception as e:
+        print(f"Covid API Error: {e}")
+
+    # --- 3. GAFA サーバーリアルタイム稼働チェック ---
+    # 実際に各社のポータルにHTTP HEADリクエストを送信し、応答時間（ミリ秒）をその場で計算！
+    gafa_status = []
+    targets = {
+        "Google   ": "https://www.google.com",
+        "Apple    ": "https://www.apple.com",
+        "Amazon   ": "https://aws.amazon.com",
+        "Microsoft": "https://www.microsoft.com"
+    }
+    
+    for name, target_url in targets.items():
+        try:
+            start_time = time.time()
+            res = requests.head(target_url, timeout=2)
+            latency = int((time.time() - start_time) * 1000)
+            if res.status_code < 400:
+                gafa_status.append(f"  🟢 {name} : ONLINE ({latency:3d}ms)")
+            else:
+                gafa_status.append(f"  🟡 {name} : UNSTABLE (Status {res.status_code})")
+        except Exception:
+            gafa_status.append(f"  🔴 {name} : OFFLINE / TIMEOUT")
+            
+    gafa_text = "\n".join(gafa_status)
+
+    # --- 4. 最新地震情報（直近1件） ---
+    earthquake_text = "⚠️ 地震速報データの受信に失敗"
+    try:
+        eq_url = "https://api.p2pquake.com/v2/history?codes=551&limit=1"
+        eq_response = requests.get(eq_url, timeout=3)
+        if eq_response.status_code == 200:
+            eq_data = eq_response.json()
+            if eq_data:
+                latest = eq_data[0]
+                eq_time = latest.get("earthquake", {}).get("time", "不明")
+                eq_place = latest.get("earthquake", {}).get("hypocenter", {}).get("name", "調査中")
+                eq_scale = latest.get("earthquake", {}).get("maxScale", -1)
+                
+                # 震度コードを一般的な震度文字に変換
+                scale_dict = {
+                    10: "1", 20: "2", 30: "3", 40: "4",
+                    45: "5弱", 50: "5強", 55: "6弱", 60: "6強", 70: "7"
+                }
+                scale_str = scale_dict.get(eq_scale, "不明")
+                
+                earthquake_text = (
+                    f"・発生時刻 : {eq_time}\n"
+                    f"・震源地   : {eq_place}\n"
+                    f"・最大震度 : 震度 {scale_str}"
+                )
+    except Exception as e:
+        print(f"Earthquake API Error: {e}")
+
+    # --- 5. 最新トレンドニュース（GoogleニュースRSSから上位3件） ---
+    news_list = []
+    try:
+        news_url = "https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja"
+        n_response = requests.get(news_url, timeout=3)
+        if n_response.status_code == 200:
+            root = ET.fromstring(n_response.content)
+            # RSSのitemタグからタイトルを3つ抽出
+            items = root.findall(".//item")[:3]
+            for i, item in enumerate(items, 1):
+                title = item.find("title").text
+                # メディア名などを綺麗にトリミング（「 - 朝日新聞」などをカットしたい場合用）
+                if " - " in title:
+                    title = title.rsplit(" - ", 1)[0]
+                news_list.append(f"{i}. {title}")
+        news_text = "\n".join(news_list) if news_list else "⚠️ トレンドニュースが見つかりません"
+    except Exception as e:
+        print(f"News RSS Error: {e}")
+        news_text = "⚠️ トレンドニュースの取得に失敗"
+
+    # --- 6. システムコンソール風デザインの組み立て ---
+    reply_msg = (
+        f"🤖 **【MULTI-INFORMATION MONITORING SYSTEM】**\n"
+        f"```ml\n"
+        f"📡 HOST LOCATION : NAGOYA-MIZUHO\n"
+        f"--------------------------------------------------\n"
+        f"🌤️  CURRENT WEATHER (名古屋市瑞穂区)\n"
+        f"  ・現在の天気 : {weather_text}\n"
+        f"  ・現在の気温 : {temp} ℃\n"
+        f"  ・現在の湿度 : {humidity} %\n"
+        f"--------------------------------------------------\n"
+        f"🇯🇵  COVID-19 JAPAN STATUS (日本国内最新)\n"
+        f"{covid_text}\n"
+        f"--------------------------------------------------\n"
+        f"⚡  GAFA SERVER STATUS (リアルタイム疎通確認)\n"
+        f"{gafa_text}\n"
+        f"--------------------------------------------------\n"
+        f"🚨  LATEST EARTHQUAKE REPORT (最新地震情報)\n"
+        f"{earthquake_text}\n"
+        f"--------------------------------------------------\n"
+        f"🔥  TOP TREND NEWS (Google News HEADLINE)\n"
+        f"{news_text}\n"
+        f"--------------------------------------------------\n"
+        f"💻  SYSTEM RUNNING ON : Render Cloud (24h Monitoring)```"
+    )
+
+    # 組み上がったメッセージを送信！
     await interaction.followup.send(reply_msg)
 
-# 🌐 ダミーのウェブサーバー（Renderが眠らないようにするための罠）
-from flask import Flask
-import threading
 
+# 🌐 ダミーのウェブサーバー（Renderの常時起動を維持するためのFlaskシステム）
 app = Flask('')
 
 @app.route('/')
 def home():
-    return "Bot is running!"
+    return "Cyber Bot Console is Live!"
 
 def run():
     app.run(host='0.0.0.0', port=8080)
