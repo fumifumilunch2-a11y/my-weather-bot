@@ -27,7 +27,7 @@ async def on_ready():
 # 🖥️ 超機能統合コマンド： /weather
 @client.tree.command(name="weather", description="天気、コロナ、GAFA稼働、地震、トレンドニュースをリアルタイム表示します")
 async def weather_command(interaction: discord.Interaction):
-    # 応答遅延によるDiscord側のタイムアウト（3秒ルール）を防ぐため、先に保留（考え中）にする
+    # 応答遅延によるDiscord側のタイムアウト（3秒ルール）を防群ため、先に保留（考え中）にする
     await interaction.response.defer()
 
     # --- 1. 名古屋市瑞穂区のお天気情報取得 ---
@@ -35,11 +35,12 @@ async def weather_command(interaction: discord.Interaction):
     lon = 136.93
     weather_url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia%2FTokyo"
     
-    weather_text = "ERROR"
+    weather_text = "TIMEOUT / ERROR"
     temp = "--"
     humidity = "--"
     try:
-        w_response = requests.get(weather_url, timeout=3)
+        # 💡 タイムアウトを 3秒 から 10秒 に伸ばして、Renderからの遅い通信でも確実に待つように強化！
+        w_response = requests.get(weather_url, timeout=10)
         if w_response.status_code == 200:
             w_data = w_response.json()
             current = w_data["current"]
@@ -64,7 +65,7 @@ async def weather_command(interaction: discord.Interaction):
     covid_text = "⚠️ コロナ統計データの受信に失敗"
     try:
         covid_url = "https://disease.sh/v3/covid-19/countries/japan?strict=true"
-        c_response = requests.get(covid_url, timeout=3)
+        c_response = requests.get(covid_url, timeout=5)
         if c_response.status_code == 200:
             c_data = c_response.json()
             active_cases = c_data.get("active", 0)
@@ -80,7 +81,6 @@ async def weather_command(interaction: discord.Interaction):
         print(f"Covid API Error: {e}")
 
     # --- 3. GAFA サーバーリアルタイム稼働チェック ---
-    # 実際に各社のポータルにHTTP HEADリクエストを送信し、応答時間（ミリ秒）をその場で計算！
     gafa_status = []
     targets = {
         "Google   ": "https://www.google.com",
@@ -92,7 +92,7 @@ async def weather_command(interaction: discord.Interaction):
     for name, target_url in targets.items():
         try:
             start_time = time.time()
-            res = requests.head(target_url, timeout=2)
+            res = requests.head(target_url, timeout=3)
             latency = int((time.time() - start_time) * 1000)
             if res.status_code < 400:
                 gafa_status.append(f"  🟢 {name} : ONLINE ({latency:3d}ms)")
@@ -107,7 +107,7 @@ async def weather_command(interaction: discord.Interaction):
     earthquake_text = "⚠️ 地震速報データの受信に失敗"
     try:
         eq_url = "https://api.p2pquake.com/v2/history?codes=551&limit=1"
-        eq_response = requests.get(eq_url, timeout=3)
+        eq_response = requests.get(eq_url, timeout=5)
         if eq_response.status_code == 200:
             eq_data = eq_response.json()
             if eq_data:
@@ -116,7 +116,6 @@ async def weather_command(interaction: discord.Interaction):
                 eq_place = latest.get("earthquake", {}).get("hypocenter", {}).get("name", "調査中")
                 eq_scale = latest.get("earthquake", {}).get("maxScale", -1)
                 
-                # 震度コードを一般的な震度文字に変換
                 scale_dict = {
                     10: "1", 20: "2", 30: "3", 40: "4",
                     45: "5弱", 50: "5強", 55: "6弱", 60: "6強", 70: "7"
@@ -135,14 +134,12 @@ async def weather_command(interaction: discord.Interaction):
     news_list = []
     try:
         news_url = "https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja"
-        n_response = requests.get(news_url, timeout=3)
+        n_response = requests.get(news_url, timeout=5)
         if n_response.status_code == 200:
             root = ET.fromstring(n_response.content)
-            # RSSのitemタグからタイトルを3つ抽出
             items = root.findall(".//item")[:3]
             for i, item in enumerate(items, 1):
                 title = item.find("title").text
-                # メディア名などを綺麗にトリミング（「 - 朝日新聞」などをカットしたい場合用）
                 if " - " in title:
                     title = title.rsplit(" - ", 1)[0]
                 news_list.append(f"{i}. {title}")
@@ -177,7 +174,6 @@ async def weather_command(interaction: discord.Interaction):
         f"💻  SYSTEM RUNNING ON : Render Cloud (24h Monitoring)```"
     )
 
-    # 組み上がったメッセージを送信！
     await interaction.followup.send(reply_msg)
 
 
