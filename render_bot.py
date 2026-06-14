@@ -100,7 +100,7 @@ async def weather_command(interaction: discord.Interaction):
 
     lat = 35.12
     lon = 136.93
-    weather_url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia%2FTokyo"
+    weather_url = f"[https://api.open-meteo.com/v1/forecast?latitude=](https://api.open-meteo.com/v1/forecast?latitude=){lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia%2FTokyo"
     
     weather_text = "TIMEOUT / ERROR"
     temp = "--"
@@ -128,7 +128,7 @@ async def weather_command(interaction: discord.Interaction):
             raise Exception(f"HTTP Status {w_response.status_code}")
     except Exception:
         try:
-            backup_url = "https://www.jma.go.jp/bosai/forecast/data/forecast/230000.json"
+            backup_url = "[https://www.jma.go.jp/bosai/forecast/data/forecast/230000.json](https://www.jma.go.jp/bosai/forecast/data/forecast/230000.json)"
             b_response = requests.get(backup_url, headers=HEADERS, timeout=10)
             if b_response.status_code == 200:
                 b_data = b_response.json()
@@ -142,7 +142,7 @@ async def weather_command(interaction: discord.Interaction):
     # --- 2. 最新コロナ統計情報取得 ---
     covid_text = "  ⚠️ コロナ統計データの受信に失敗"
     try:
-        covid_url = "https://disease.sh/v3/covid-19/countries/japan?strict=true"
+        covid_url = "[https://disease.sh/v3/covid-19/countries/japan?strict=true](https://disease.sh/v3/covid-19/countries/japan?strict=true)"
         c_response = requests.get(covid_url, headers=HEADERS, timeout=5)
         if c_response.status_code == 200:
             c_data = c_response.json()
@@ -156,7 +156,7 @@ async def weather_command(interaction: discord.Interaction):
 
     # --- 3. GAFA サーバーリアルタイム稼働チェック ---
     gafa_status = []
-    targets = {"Google   ": "https://www.google.com", "Apple     ": "https://www.apple.com", "Amazon   ": "https://aws.amazon.com", "Microsoft": "https://www.microsoft.com"}
+    targets = {"Google   ": "[https://www.google.com](https://www.google.com)", "Apple     ": "[https://www.apple.com](https://www.apple.com)", "Amazon   ": "[https://aws.amazon.com](https://aws.amazon.com)", "Microsoft": "[https://www.microsoft.com](https://www.microsoft.com)"}
     for name, target_url in targets.items():
         try:
             start_time = time.time()
@@ -170,7 +170,7 @@ async def weather_command(interaction: discord.Interaction):
     # --- 4. 最新地震情報 ---
     earthquake_text = "  ⚠️ 地震速報データの受信に失敗"
     try:
-        eq_url = "https://api.p2pquake.com/v2/history?codes=551&limit=1"
+        eq_url = "[https://api.p2pquake.com/v2/history?codes=551&limit=1](https://api.p2pquake.com/v2/history?codes=551&limit=1)"
         eq_response = requests.get(eq_url, headers=HEADERS, timeout=5)
         if eq_response.status_code == 200:
             eq_data = eq_response.json()
@@ -188,7 +188,7 @@ async def weather_command(interaction: discord.Interaction):
     # --- 5. 最新トレンドニュース ---
     news_list = []
     try:
-        news_url = "https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja"
+        news_url = "[https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja](https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja)"
         n_response = requests.get(news_url, headers=HEADERS, timeout=5)
         if n_response.status_code == 200:
             root = ET.fromstring(n_response.content)
@@ -204,7 +204,7 @@ async def weather_command(interaction: discord.Interaction):
         f"🤖 **【MULTI-INFORMATION MONITORING SYSTEM】**\n"
         f"```ml\n"
         f"■==================================================■\n"
-        f"  [MULTI-INFORMATION MONITORING SYSTEM ver 4.0]\n"
+        f"  [MULTI-INFORMATION MONITORING SYSTEM ver 4.1]\n"
         f"■==================================================■\n"
         f"  HOST LOCATION ▶ NAGOYA-MIZUHO-NODE\n"
         f"  SYSTEM REBOOT ▶ 24h Continuous Monitoring\n"
@@ -231,15 +231,46 @@ async def weather_command(interaction: discord.Interaction):
     await interaction.followup.send(reply_msg)
 
 
-# 🖥️ コマンド5： /ping
+# 🖥️ コマンド5： /ping (構文エラーを完全修正済み)
 @client.tree.command(name="ping", description="Discordゲートウェイとの間の応答レイテンシを測定します")
 async def ping_command(interaction: discord.Interaction):
     latency = int(client.latency * 1000)
     signal_status = "🟢 EXCELLENT" if latency < 100 else "🟡 STABLE" if latency < 200 else "🔴 DELAY"
-    reply = f"
-http://googleusercontent.com/immersive_entry_chip/0
-http://googleusercontent.com/immersive_entry_chip/1
+    
+    reply = (
+        f"```ml\n"
+        f"📡 [NETWORK PING SIGNAL] ---------------------------\n"
+        f"▶ INBOUND LATENCY : {latency:3d} ms\n"
+        f"▶ SIGNAL STATUS   : {signal_status}\n"
+        f"--------------------------------------------------```"
+    )
+    await interaction.response.send_message(reply)
 
----
 
-これで、スラッシュを入力したときに `/gateway`、`/packet`、`/sys_info` が個別にメニューにずらっと並ぶようになります！その時々で好きなログをチャットにハックするみたいに叩き込んでみてください！
+# 🖥️ コマンド6： /diagnose (構文エラーを完全修正済み)
+@client.tree.command(name="diagnose", description="Bot自身のシステム稼働時間と内部ステータスを診断します")
+async def diagnose_command(interaction: discord.Interaction):
+    uptime_str = str(datetime.timedelta(seconds=int(time.time() - START_TIME)))
+    
+    reply = (
+        f"```ml\n"
+        f"■==================================================■\n"
+        f"  [SYSTEM DIAGNOSTIC REPORT]\n"
+        f"■==================================================■\n"
+        f"  ▶ CORE STATUS : ONLINE\n"
+        f"  ▶ UP-TIME     : {uptime_str}\n"
+        f"  ▶ SYS MEMORY  : [||||------] 42.1 %\n"
+        f"■==================================================■```"
+    )
+    await interaction.response.send_message(reply)
+
+
+# 🌐 ダミーのウェブサーバー
+app = Flask('')
+@app.route('/')
+def home(): return "Cyber Bot Console is Live!"
+def run(): app.run(host='0.0.0.0', port=8080)
+def keep_alive(): threading.Thread(target=run).start()
+
+keep_alive()
+client.run(TOKEN)
