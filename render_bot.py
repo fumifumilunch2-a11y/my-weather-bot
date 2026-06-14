@@ -20,8 +20,12 @@ class MyBot(discord.Client):
         self.tree = app_commands.CommandTree(self)
 
     async def setup_hook(self):
-        # スラッシュコマンドをDiscord側へ同期（登録）
-        await self.tree.sync()
+        # ⚠️ 【ここを強力化】Bot起動時にすべてのコマンドをDiscord側へ最優先で強制登録する
+        try:
+            synced = await self.tree.sync()
+            print(f"⚡ [SYSTEM ROOT] {len(synced)} 個のスラッシュコマンドを強制同期しました。")
+        except Exception as e:
+            print(f"❌ [SYSTEM ERROR] コマンドの同期に失敗: {e}")
 
 client = MyBot()
 
@@ -306,7 +310,7 @@ async def weather_command(interaction: discord.Interaction):
         f"🤖 **【MULTI-INFORMATION MONITORING SYSTEM】**\n"
         f"```ml\n"
         f"■==================================================■\n"
-        f"  [MULTI-INFORMATION MONITORING SYSTEM ver 4.4]\n"
+        f"  [MULTI-INFORMATION MONITORING SYSTEM ver 4.5]\n"
         f"■==================================================■\n"
         f"  HOST LOCATION ▶ NAGOYA-MIZUHO-NODE\n"
         f"  SYSTEM REBOOT ▶ 24h Continuous Monitoring\n"
@@ -367,17 +371,12 @@ async def diagnose_command(interaction: discord.Interaction):
     await interaction.response.send_message(reply)
 
 
-# 🌐 ダミーのウェブサーバー（Render常時起動用）
+# 🌐 ダミーのウェブサーバー
 app = Flask('')
 @app.route('/')
-def home(): 
-    return "Cyber Bot Console is Live!"
-
-def run(): 
-    app.run(host='0.0.0.0', port=8080)
-
-def keep_alive(): 
-    threading.Thread(target=run).start()
+def home(): return "Cyber Bot Console is Live!"
+def run(): app.run(host='0.0.0.0', port=8080)
+def keep_alive(): threading.Thread(target=run).start()
 
 keep_alive()
 client.run(TOKEN)
