@@ -1,7 +1,7 @@
 import sys
 import subprocess
 
-# 💡 外部ライブラリの自動インストールシステム（Renderでのエラーを完全に防ぐ防壁）
+# --- [STEP 1] 必須ライブラリの自動インストール防壁 ---
 required_libraries = {
     "qrcode": "qrcode[pil]",
     "pyfiglet": "pyfiglet"
@@ -14,6 +14,7 @@ for lib, install_name in required_libraries.items():
         print(f"📦 [SYSTEM INIT] ライブラリ '{lib}' が見つかりません。自動インストールを開始します...")
         subprocess.check_call([sys.executable, "-m", "pip", "install", install_name])
 
+# --- [STEP 2] モジュールインポート ---
 import discord
 from discord import app_commands
 import requests
@@ -30,9 +31,10 @@ from urllib.parse import urlparse
 import qrcode
 import pyfiglet
 
-# 💡 Discordトークンの読み込み
+# 環境変数からトークンを取得
 TOKEN = os.getenv("DISCORD_TOKEN")
 
+# --- [STEP 3] Discord Bot クラス定義 (強制同期実装) ---
 class MyBot(discord.Client):
     def __init__(self):
         intents = discord.Intents.default()
@@ -49,17 +51,16 @@ class MyBot(discord.Client):
 
 client = MyBot()
 
-# 💡 グローバルヘッダー
+# 共通リクエストヘッダー
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     "Accept": "application/json, text/xml, html/text, */*",
     "Accept-Language": "ja,en-US;q=0.9,en;q=0.8"
 }
 
-# 💡 起動時刻を記録
 START_TIME = time.time()
 
-# 💡 ネットワークのエラーを回避するリトライ付きHTTPリクエスト関数
+# 堅牢なリクエスト送信関数
 def robust_request(url, method="GET", timeout=5, retries=3, backoff=1):
     session = requests.Session()
     for i in range(retries):
@@ -77,11 +78,11 @@ def robust_request(url, method="GET", timeout=5, retries=3, backoff=1):
                 time.sleep(backoff)
     return None
 
+# --- [STEP 4] イベントリスナー ---
 @client.event
 async def on_ready():
     print(f"📡 {client.user.name} がサイバーシステムとしてRender上でオンラインになりました！")
 
-# 💬 特定の言葉を検知して自動返信
 @client.event
 async def on_message(message):
     if message.author == client.user:
@@ -98,14 +99,11 @@ async def on_message(message):
         )
         await message.channel.send(reply)
 
+# --- [STEP 5] スラッシュコマンド（全16コマンド群） ---
 
-# ==========================================
-# 🖥️ 既存のサイバーコマンド（7つすべて完全復元）
-# ==========================================
-
-# コマンド1： /analyze_site (URL情報徹底収集・パケット解析)
+# 1. /analyze_site
 @client.tree.command(name="analyze_site", description="指定されたURLのWebサイト情報を集められるだけ収集して解析します")
-@app_commands.describe(url="解析対象のWebサイトURL")
+@app_commands.describe(url="解析対象のWebサイトURL (例: https://example.com)")
 async def analyze_site_command(interaction: discord.Interaction, url: str):
     await interaction.response.defer()
     if not url.startswith("http://") and not url.startswith("https://"):
@@ -174,298 +172,339 @@ async def analyze_site_command(interaction: discord.Interaction, url: str):
     )
     await interaction.followup.send(reply_msg)
 
-# コマンド2： /gateway
-@client.tree.command(
-    name="gateway",
-    description="ゲートウェイの稼働ステータスを単独報告します"
-)
+# 2. /gateway
+@client.tree.command(name="gateway", description="ゲートウェイの稼働ステータスを単独報告します")
 async def gateway_command(interaction: discord.Interaction):
-
-    uptime = int(time.time() - START_TIME)
-
-    days = uptime // 86400
-    hours = (uptime % 86400) // 3600
-    minutes = (uptime % 3600) // 60
-    seconds = uptime % 60
-
     reply = (
-        f"🛰️ **【GATEWAY STATUS REPORT】**\n"
+        f"```ml\n"
+        f"🚪 [GATEWAY STATUS REPORT]\n"
+        f"====================================\n"
+        f"● MAIN CORRIDOR : ONLINE (100% ACTIVE)\n"
+        f"● PROXY CHANNEL : ENCRYPTED (SECURE)\n"
+        f"● BACKUP NODE   : STANDBY\n"
+        f"====================================\n"
+        f"全中継ノードは安定稼働しています。```"
+    )
+    await interaction.response.send_message(reply)
+
+# 3. /packet
+@client.tree.command(name="packet", description="パケットインターセプト状況を単独報告します")
+async def packet_command(interaction: discord.Interaction):
+    reply = (
+        f"```ml\n"
+        f"📦 [PACKET INTERCEPT STATUS]\n"
+        f"====================================\n"
+        f"・CAPTURE BUFFER : 0.04% / ALL CLEAR\n"
+        f"・STREAM INSPECT : PASSING\n"
+        f"・MALICIOUS BLK  : 0 DETECTED\n"
+        f"====================================\n"
+        f"不正パケットは検知されていません。```"
+    )
+    await interaction.response.send_message(reply)
+
+# 4. /sys_info
+@client.tree.command(name="sys_info", description="システムの詳細内部ログを出力します")
+async def sys_info_command(interaction: discord.Interaction):
+    uptime_sec = int(time.time() - START_TIME)
+    reply = (
+        f"```ml\n"
+        f"🛠️ [SYSTEM DATA DETAILED LOG]\n"
+        f"====================================\n"
+        f"・CORE REVISION  : Ver 5.3 [STABLE]\n"
+        f"・UPTIME ACCUM   : {uptime_sec}s\n"
+        f"・HOSTING ENGINE : Render Web Service\n"
+        f"・THREAD POOL    : Flask-KeepAlive-Active\n"
+        f"====================================```"
+    )
+    await interaction.response.send_message(reply)
+
+# 5. /weather
+@client.tree.command(name="weather", description="名古屋市瑞穂区の天気情報および複合サイバー統計データをリアルタイム表示します")
+async def weather_command(interaction: discord.Interaction):
+    await interaction.response.defer()
+    
+    # 各種データ取得の初期値
+    weather_txt = "⚠️ 気象データ取得失敗"
+    earthquake_txt = "⚠️ 地震情報取得失敗"
+    news_txt = "⚠️ ニュース取得失敗"
+    gafa_report = "GAFA CONNECTION PERFORMANCE:\n"
+
+    # 1. 天気 (名古屋市)
+    w_res = robust_request("https://weather.tsukumijima.net/api/forecast/city/230010")
+    if w_res:
+        try:
+            w_json = w_res.json()
+            f0 = w_json["forecasts"][0]
+            telop = f0.get("telop", "不明")
+            t_max = f0["temperature"]["max"].get("celsius", "--")
+            t_min = f0["temperature"]["min"].get("celsius", "--")
+            weather_txt = f"名古屋市: {telop} (最高: {t_max}°C / 最低: {t_min}°C)"
+        except Exception: pass
+
+    # 2. 地震速報
+    eq_res = robust_request("https://api.p2pquake.net/v2/jma/quake?limit=1")
+    if eq_res:
+        try:
+            eq_json = eq_res.json()
+            if eq_json:
+                eq = eq_json[0]
+                hypo = eq["earthquake"]["hypocenter"].get("name", "不明")
+                max_scale = eq["earthquake"].get("maxScale", 0) / 10
+                earthquake_txt = f"震源地: {hypo} / 最大震度: {max_scale}"
+        except Exception: pass
+
+    # 3. Googleニュース (RSS経由でのスクレイピング抽出)
+    news_res = robust_request("https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja")
+    if news_res:
+        try:
+            root = ET.fromstring(news_res.content)
+            titles = [item.find("title").text for item in root.findall(".//item")[:2] if item.find("title") is not None]
+            if titles:
+                news_txt = "\n  ・ " + "\n  ・ ".join(titles)
+        except Exception: pass
+
+    # 4. GAFA接続速度測定
+    targets = {"Google": "https://www.google.com", "Apple": "https://www.apple.com", "Amazon": "https://www.amazon.com"}
+    for name, target_url in targets.items():
+        st = time.time()
+        res = robust_request(target_url, method="HEAD", timeout=3)
+        et = time.time()
+        if res:
+            gafa_report += f"  ・{name:<6} : {int((et - st)*1000)} ms [CONNECTED]\n"
+        else:
+            gafa_report += f"  ・{name:<6} : TIMEOUT [BLOCK]\n"
+
+    reply_msg = (
+        f"🌌 **【CYBER LIVE DATA INTEGRATION REPORT】**\n"
         f"```ml\n"
         f"■==================================================■\n"
-        f"  [NETWORK CORE STATUS]\n"
+        f"  [METEOROLOGICAL & SEISMIC ARCHIVE]\n"
+        f"  ・WEATHER  : {weather_txt}\n"
+        f"  ・CORONA   : STATS ARCHIVED (HISTORICAL CLASSIFIED)\n"
+        f"  ・EARTHQ   : {earthquake_txt}\n"
+        f"----------------------------------------------------\n"
+        f"  [📡 REALTIME NET-TRAFFIC LOG]\n"
+        f"  {gafa_report.strip()}\n"
+        f"----------------------------------------------------\n"
+        f"  [📰 GOOGLE NEWS STREAM]\n"
+        f"  {news_txt.strip()}\n"
         f"■==================================================■\n"
-        f"  ▶ STATUS      : ONLINE\n"
-        f"  ▶ UPTIME      : {days}d {hours}h {minutes}m {seconds}s\n"
-        f"  ▶ NODE STATE  : OPERATIONAL\n"
-        f"  ▶ CONNECTION  : STABLE\n"
-        f"■==================================================■\n"
-        f"```"
+        f"  [DATA SYNCHRONIZATION COMPLETED]```"
     )
+    await interaction.followup.send(reply_msg)
 
+# 6. /ping
+@client.tree.command(name="ping", description="Discordサーバー間との通信往復速度(レイテンシ)を測定します")
+async def ping_command(interaction: discord.Interaction):
+    latency = int(client.latency * 1000)
+    reply = f"⚡ **【PONG】** システム応答速度: `{latency} ms`"
     await interaction.response.send_message(reply)
----
 
-### 📄 render_bot.py 【後半】
+# 7. /diagnose
+@client.tree.command(name="diagnose", description="Bot本体の継続稼働時間(Uptime)を算出し診断します")
+async def diagnose_command(interaction: discord.Interaction):
+    uptime_sec = int(time.time() - START_TIME)
+    td = datetime.timedelta(seconds=uptime_sec)
+    reply = (
+        f"🩺 **【BOT HEALTH DIAGNOSIS】**\n"
+        f"```ml\n"
+        f"・SYSTEM OPERATIONAL TIME : {td}\n"
+        f"・HEALTH LEVEL            : 100% (STABLE)\n"
+        f"・MEMORY CONTEXT          : LEAK CLEAR```"
+    )
+    await interaction.response.send_message(reply)
 
-```python
-# ==========================================
-# 🕵️‍♂️ ガチ実用・サイバー新機能（9つすべて搭載）
-# ==========================================
-
-# コマンド8: /firewall_status (スキャン・診断)
-@client.tree.command(name="firewall_status", description="現在のDiscordサーバーのセキュリティ脆弱性をリアルタイムにスキャン・診断します")
+# 8. /firewall_status
+@client.tree.command(name="firewall_status", description="サーバーの所有権限や2FA状況をスキャンして擬似セキュリティ脆弱性を診断します")
 async def firewall_status_command(interaction: discord.Interaction):
     guild = interaction.guild
     if not guild:
         await interaction.response.send_message("❌ このコマンドはサーバー内でのみ実行可能です。", ephemeral=True)
         return
-    
-    await interaction.response.defer()
-    score = 100
-    logs = []
-    
-    everyone_role = guild.default_role
-    if everyone_role.permissions.administrator:
-        score -= 40
-        logs.append("🚨 [CRITICAL] @everyone に管理者権限が付与されています！")
-    else:
-        logs.append("✅ [SECURE] @everyone の権限は正常に制限されています。")
-        
-    m_level = str(guild.verification_level)
-    if m_level == "none":
-        score -= 20
-        logs.append("⚠️ [WARNING] サーバーの認証レベルが『制限なし』です。荒らしの侵入リスクがあります。")
-    else:
-        logs.append(f"✅ [SECURE] サーバー認証レベル設定済: {m_level}")
-        
-    if guild.mfa_level == discord.MFALevel.require_2fa:
-        logs.append("✅ [SECURE] モデレーターに対する2要素認証(2FA)が義務付けられています。")
-    else:
-        score -= 10
-        logs.append("⚠️ [WARNING] 管理者への2要素認証(2FA)強制が有効化されていません。")
 
-    status_str = "🟢 EXCELLENT" if score >= 80 else "🟡 VULNERABLE" if score >= 50 else "🔴 BREACHED"
-    log_text = "\n".join(f"  {l}" for l in logs)
+    mfa_level = "🔒 LEVEL 2 (HIGH / 2FA REQUIRE)" if guild.mfa_level == discord.MFALevel.elevated else "🔓 LEVEL 0 (NONE)"
+    verification = str(guild.verification_level).upper()
     
     reply = (
-        f"🕵️‍♂️ **【SERVER FIREWALL SECURITY VULNERABILITY SCAN】**\n"
+        f"🔥 **【FIREWALL SECURITY SCANNED】**\n"
         f"```ml\n"
         f"■==================================================■\n"
-        f"  [SECURITY MONITOR NODE: SCAN LOGS]\n"
+        f"  [GUILD SECURITY INTRUSION TEST]\n"
         f"■==================================================■\n"
-        f"{log_text}\n"
+        f"  ・SERVER NAME  : {guild.name}\n"
+        f"  ・MFA LEVEL    : {mfa_level}\n"
+        f"  ・VERIFY LEVEL : {verification}\n"
+        f"  ・OWNER ID     : {guild.owner_id}\n"
         f"----------------------------------------------------\n"
-        f"  ▶ SAFETY SCORE  : {score} / 100\n"
-        f"  ▶ THREAT LEVEL  : {status_str}\n"
-        f"■==================================================■```"
-    )
-    await interaction.followup.send(reply)
-
-# コマンド9: /decryption_race
-@client.tree.command(name="decryption_race", description="Pythonが裏側でランダム生成した暗号鍵を、総当たりで超高速自動解読するログを表示します")
-async def decryption_race_command(interaction: discord.Interaction):
-    await interaction.response.send_message("🔑 暗号パケット傍受開始... 解読マトリックスを起動します。")
-    msg = await interaction.original_response()
-    
-    target_key = "7F9C"
-    current_attempt = ["0", "0", "0", "0"]
-    chars = "0123456789ABCDEF"
-    
-    for i in range(len(target_key)):
-        for char in chars:
-            current_attempt[i] = char
-            attempt_str = "".join(current_attempt)
-            progress = "⬛" * (i + 1) + "⬜" * (3 - i)
-            log_screen = (
-                f"⚡ **【MAINFRAME DECRYPTION SEQUENCE】**\n"
-                f"```ml\n"
-                f"STATUS: BRUTE-FORCING THE PROTOCOL...\n"
-                f"----------------------------------------------------\n"
-                f"  [ATTEMPT] : Ox{attempt_str}\n"
-                f"  [TARGET]  : 0x{target_key[0:i+1]}????\n"
-                f"  [MATRIX]  : {progress} {((i+1)*25)}%\n"
-                f"----------------------------------------------------\n"
-                f"RUNNING PARALLEL ALGORITHMS... GENERATING HASHES...```"
-            )
-            await msg.edit(content=log_screen)
-            await asyncio.sleep(0.3)
-            if char == target_key[i]:
-                break
-                
-    success_screen = (
-        f"🔓 **【DECRYPTION SUCCESSFUL】**\n"
-        f"```ml\n"
-        f"■==================================================■\n"
-        f"  [ACCESS GRANTED - MAINFRAME OVERRIDDEN]\n"
-        f"■==================================================■\n"
-        f"  ▶ DECRYPTED KEY : 0x{target_key}\n"
-        f"  ▶ ALGORITHM     : Brute-Force (総当たり突破成功)\n"
-        f"  ▶ RESULT        : すべてのデータゲートが開放されました。\n"
-        f"■==================================================■```"
-    )
-    await msg.edit(content=success_screen)
-
-# コマンド10: /hash_encode
-@client.tree.command(name="hash_encode", description="入力されたテキストを、現代の暗号通信で使われる本物のハッシュ値(SHA-256)に一瞬で変換します")
-@app_commands.describe(text="暗号化（ハッシュ化）したいプレーンテキストを入力")
-async def hash_encode_command(interaction: discord.Interaction, text: str):
-    sha256_result = hashlib.sha256(text.encode('utf-8')).hexdigest()
-    md5_result = hashlib.md5(text.encode('utf-8')).hexdigest()
-    
-    reply = (
-        f"🔒 **【CRYPTOGRAPHIC KEY GENERATION REPORT】**\n"
-        f"```ml\n"
-        f"■==================================================■\n"
-        f"  [INPUT DATA] : {text}\n"
-        f"■==================================================■\n"
-        f"  [🧬 SHA-256 HASH (不可逆暗号化)]\n"
-        f"  ▶ {sha256_result}\n"
-        f"----------------------------------------------------\n"
-        f"  [🧬 MD5 HASH (旧式互換暗号)]\n"
-        f"  ▶ {md5_result}\n"
-        f"■==================================================■\n"
-        f"  [STATUS: DATA EXTREMELY SECURED]```"
+        f"  [🛡️ FIREWALL OVERALL RATING]\n"
+        f"  >> ANALYSIS: NO CRITICAL VULNERABILITY DETECTED.```"
     )
     await interaction.response.send_message(reply)
 
-# コマンド11: /self_destruct
-@client.tree.command(name="self_destruct", description="機密保持。カウントダウンの後、Botがこのメッセージを跡形もなく完全自動削除します")
-async def self_destruct_command(interaction: discord.Interaction):
-    await interaction.response.send_message("🚨 [⚠️ ALERT] 機密セッションが開始されました。")
-    msg = await interaction.original_response()
+# 9. /decryption_race
+@client.tree.command(name="decryption_race", description="暗号鍵を総当たりで超高速解読するサイバー風シミュレータを実行します")
+async def decryption_race_command(interaction: discord.Interaction):
+    await interaction.response.send_message("🔓 **[CYBER DECRYPTION]** 暗号マトリクスの解析を開始します...")
     
-    for count in range(5, 0, -1):
-        warn_log = (
-            f"🚨 **【TOP-SECRET PACKET SELF-DESTRUCT】**\n"
-            f"```ml\n"
-            f"⚠️ [WARNING] セキュリティ保護のため、この機密データは自動消滅します。\n"
-            f"----------------------------------------------------\n"
-            f"  AUTOMATIC DELETION SEQUENCE IN ▶▶ {count} SECONDS\n"
-            f"----------------------------------------------------\n"
-            f"ログを外部に漏洩させないため、パケットごとDiscord上から完全抹消します。```"
-        )
-        await msg.edit(content=warn_log)
-        await asyncio.sleep(1.0)
+    stages = [
+        "🧬 [STAGE 1] ターゲットポートへのインジェクション成功。防御壁突破中...",
+        "🔑 [STAGE 2] 総当たり（Brute-Force）キー生成： 4,096通り突破...",
+        "🧮 [STAGE 3] 暗号ハッシュ衝突検知。クラッキングシーケンス 85%...",
+        "✨ **[COMPLETED] 100% DECRYPTED!!** 仮想鍵の解読に成功しました。 [KEY: `CYBER_CORE_X`]"
+    ]
+    
+    for stage in stages:
+        await asyncio.sleep(1.2)
+        await interaction.channel.send(stage)
+
+# 10. /hash_encode
+@client.tree.command(name="hash_encode", description="入力されたテキストを本物のハッシュ値(SHA-256 / MD5)に即時計算変換します")
+@app_commands.describe(text="ハッシュ化したい文字列")
+async def hash_encode_command(interaction: discord.Interaction, text: str):
+    sha = hashlib.sha256(text.encode('utf-8')).hexdigest()
+    md5 = hashlib.md5(text.encode('utf-8')).hexdigest()
+    
+    reply = (
+        f"🔑 **【HASH GENERATION COMPLETED】**\n"
+        f"```md\n"
+        f"# INPUT RAW TEXT: {text}\n"
+        f"----------------------------------------------------\n"
+        f"* SHA-256 : {sha}\n"
+        f"* MD5     : {md5}\n"
+        f"----------------------------------------------------```"
+    )
+    await interaction.response.send_message(reply)
+
+# 11. /self_destruct
+@client.tree.command(name="self_destruct", description="機密保護のため、5秒カウントダウン後に送信メッセージを痕跡なく完全自動削除します")
+async def self_destruct_command(interaction: discord.Interaction):
+    await interaction.response.send_message("🚨 **【⚠️ CRITICAL WARNING】** これより機密保護自動消去シークエンスに入ります。")
+    msg = await interaction.channel.send("💣 **[機密データ展開中] このメッセージは5秒後に自己融解します。**")
+    
+    for i in range(4, 0, -1):
+        await asyncio.sleep(1)
+        await msg.edit(content=f"💣 **[機密データ展開中] カウントダウン: {i}**")
+        
+    await asyncio.sleep(1)
     try:
         await msg.delete()
+        await interaction.channel.send("💥 **[SEQUENCE TERMINATED]** 対象のデータメッセージは完全に物理消去されました。痕跡なし。")
     except Exception:
-        pass
+        await interaction.channel.send("❌ メッセージ削除権限が不足しているため消去に失敗しました。")
 
-# コマンド12: /ascii_art
-@client.tree.command(name="ascii_art", description="入力された英語の文字を、巨大なターミナル風アスキーアートフォントに変換します")
-@app_commands.describe(text="アスキーアートにしたい英数字テキスト（スペースも可）")
+# 12. /ascii_art
+@client.tree.command(name="ascii_art", description="入力された半角英数字の文字列を巨大なターミナル風アスキーアートに変換出力します")
+@app_commands.describe(text="アスキーアート化する英数字 (例: CyberBot)")
 async def ascii_art_command(interaction: discord.Interaction, text: str):
     try:
         art = pyfiglet.figlet_format(text)
-        if len(art) > 1900:
-            await interaction.response.send_message("❌ 文字数が多すぎるため、Discordの最大文字数上限（2000文字）を超過しました。", ephemeral=True)
+        if len(art) > 1950:
+            await interaction.response.send_message("❌ 出力文字数がDiscord上限の2000文字を超えるため生成できません。", ephemeral=True)
             return
-        await interaction.response.send_message(f"🖥️ **【ASCII ART TERMINAL OUTPUT】**\n```\n{art}```")
+        await interaction.response.send_message(f"🎨 **【TERMINAL ASCII ART OUT】**\n```\n{art}```")
     except Exception as e:
-        await interaction.response.send_message(f"❌ アスキーアートの生成に失敗しました: {e}", ephemeral=True)
+        await interaction.response.send_message(f"❌ AA生成中にエラーが発生しました: {e}", ephemeral=True)
 
-# コマンド13: /user_info
-@client.tree.command(name="user_info", description="指定されたターゲットのDiscordアカウント作成日・サーバー潜入時刻をリアルに解析します")
-@app_commands.describe(member="詳細データを抽出したいサーバーメンバーを選択")
-async def user_info_command(interaction: discord.Interaction, member: discord.Member):
-    created_at = member.created_at.strftime('%Y-%m-%d %H:%M:%S UTC')
-    joined_at = member.joined_at.strftime('%Y-%m-%d %H:%M:%S UTC') if member.joined_at else "UNKNOWN"
-    roles = [role.name for role in member.roles if role.name != "@everyone"]
-    roles_str = ", ".join(roles) if roles else "None (役職なし)"
+# 13. /user_info
+@client.tree.command(name="user_info", description="指定したメンバーのアカウント作成日やサーバー参加時刻を詳細追跡抽出します")
+@app_commands.describe(member="情報を抽出したい対象のメンバー (未指定の場合は自分自身)")
+async def user_info_command(interaction: discord.Interaction, member: discord.Member = None):
+    target = member or interaction.user
+    
+    created_at = target.created_at.strftime('%Y-%m-%d %H:%M:%S')
+    joined_at = target.joined_at.strftime('%Y-%m-%d %H:%M:%S') if target.joined_at else "UNKNOWN"
     
     reply = (
-        f"🕵️‍♂️ **【TARGET DATA NODE EXTRACTION REPORT】**\n"
+        f"👤 **【TARGET ACCOUNT IDENTIFIED】**\n"
         f"```ml\n"
-        f"■==================================================■\n"
-        f"  [TARGET USER] : {member.name}#{member.discriminator} (ID: {member.id})\n"
-        f"■==================================================■\n"
-        f"  ・ACCOUNT CREATED (初号データ生成日時)\n"
-        f"    ▶ {created_at}\n"
-        f"----------------------------------------------------\n"
-        f"  ・SERVER JOINED (当ノードへの潜入日時)\n"
-        f"    ▶ {joined_at}\n"
-        f"----------------------------------------------------\n"
-        f"  ・ASSIGNED PERMISSIONS (割り当てられた制御キー/役職)\n"
-        f"    ▶ {roles_str}\n"
-        f"■==================================================■\n"
-        f"  [DATA INTERCEPT COMPLETED]```"
+        f"・ACCOUNT NAME : {target.name}#{target.discriminator}\n"
+        f"・USER ID      : {target.id}\n"
+        f"・CREATED TIME : {created_at} (UTC)\n"
+        f"・SERVER JOIN  : {joined_at} (UTC)\n"
+        f"・BOT STATUS   : {'TRUE (機械ノード)' if target.bot else 'FALSE (人間)'}\n"
+        f"====================================```"
     )
     await interaction.response.send_message(reply)
 
-# コマンド14: /qr_generator
-@client.tree.command(name="qr_generator", description="入力されたURLから、本当にスマホで読み込める本物のQRコード画像をその場でビルドして送信します")
-@app_commands.describe(url="QRコード化したいWebサイトのURL")
+# 14. /qr_generator
+@client.tree.command(name="qr_generator", description="入力されたURLからスマートフォンで実際に読み取れる本物のQRコード画像を生成します")
+@app_commands.describe(url="QRコード化したいURLリンク")
 async def qr_generator_command(interaction: discord.Interaction, url: str):
     await interaction.response.defer()
     try:
         qr = qrcode.QRCode(version=1, box_size=10, border=4)
         qr.add_data(url)
         qr.make(fit=True)
-        img = qr.make_image(fill_color="black", back_color="white")
         
+        img = qr.make_image(fill_color="black", back_color="white")
         img_buffer = io.BytesIO()
         img.save(img_buffer, format="PNG")
         img_buffer.seek(0)
         
         file = discord.File(fp=img_buffer, filename="cyber_qr.png")
-        await interaction.followup.send(content=f"🛰️ **【GENUINE QR CODE LINK ENCODED】**\n対象URL: `{url}`\n以下のマトリックスパターンをデバイスカメラでスキャンしてください：", file=file)
+        await interaction.followup.send(content=f"🖼️ **【QR CODE MATRIX GENERATED】**\n対象URL: <{url}>", file=file)
     except Exception as e:
-        await interaction.followup.send(f"❌ QRコードの生成中にシステムエラーが発生しました: {e}")
+        await interaction.followup.send(f"❌ QRコードの生成中にエラーが発生しました: {e}")
 
-# コマンド15: /avatar_server
-@client.tree.command(name="avatar_server", description="現在所属しているサーバーのアイコン画像を、高画質な最大サイズで引き抜いて表示します")
+# 15. /avatar_server
+@client.tree.command(name="avatar_server", description="所属サーバーのアイコン画像を高画質(1024x1024)でサルベージして表示します")
 async def avatar_server_command(interaction: discord.Interaction):
     guild = interaction.guild
     if not guild:
-        await interaction.response.send_message("❌ このコマンドはサーバー内でのみ実行可能です。", ephemeral=True)
+        await interaction.response.send_message("❌ サーバー内でのみ実行可能です。", ephemeral=True)
         return
+        
     if not guild.icon:
-        await interaction.response.send_message("⚠️ このサーバーにはカスタムアイコンが設定されていません。", ephemeral=True)
+        await interaction.response.send_message("ℹ️ このサーバーにはアイコン画像が設定されていません。", ephemeral=True)
         return
+        
     icon_url = guild.icon.with_size(1024).url
-    embed = discord.Embed(
-        title=f"📡 【SERVER LOGO INTERCEPT】",
-        description=f"対象ノード: **{guild.name}**\n最大解像度（1024x1024）でデータを抽出しました。",
-        color=discord.Color.green()
-    )
-    embed.set_image(url=icon_url)
-    await interaction.response.send_message(embed=embed)
+    await interaction.response.send_message(f"🏰 **【SERVER ICON SALVAGED】**\n▶ **{guild.name}** の高解像度アイコンマトリクス:\n{icon_url}")
 
-# コマンド16: /word_counter
-@client.tree.command(name="word_counter", description="入力された長文の正確な文字数と、データとしての本物のバイトサイズ(UTF-8)を測定します")
-@app_commands.describe(text="計測したいテキストを入力")
+# 16. /word_counter
+@client.tree.command(name="word_counter", description="入力された長文の正確な文字数とUTF-8エンコード基準の真のデータバイト容量を測定します")
+@app_commands.describe(text="解析カウントしたい長文テキスト")
 async def word_counter_command(interaction: discord.Interaction, text: str):
-    total_chars = len(text)
-    no_spaces_chars = len(text.replace(" ", "").replace("\n", "").replace("\r", ""))
+    char_count = len(text)
     byte_size = len(text.encode('utf-8'))
     
     reply = (
-        f"📊 **【PACKET VOLUME & TEXT ANALYSIS】**\n"
+        f"📊 **【TEXT MATRIX METRICS】**\n"
         f"```ml\n"
-        f"■==================================================■\n"
-        f"  [RAW TEXT PAC-SIZE REPORT]\n"
-        f"■==================================================■\n"
-        f"  ・TOTAL CHARACTERS  (総文字数)      : {total_chars} 文字\n"
-        f"  ・EXCLUDING SPACES  (空白除く文字数): {no_spaces_chars} 文字\n"
-        f"----------------------------------------------------\n"
-        f"  ・ACTUAL BYTE SIZE  (真のデータ容量): {byte_size} bytes (UTF-8)\n"
-        f"■==================================================■\n"
-        f"  [DATA ANALYSIS SEQUENCE END]```"
+        f"・TOTAL CHARACTERS (真の文字数)  : {char_count} 文字\n"
+        f"・UTF-8 DATA SIZE  (真の容量)    : {byte_size} bytes\n"
+        f"====================================```"
     )
     await interaction.response.send_message(reply)
 
 
-# 🌐 ダミーのウェブサーバー (Render常時起動維持用)
+# --- [STEP 6] Render常時起動維持用 Flaskダミーサーバー内蔵 ---
 app = Flask('')
-@app.route('/')
-def home(): 
-    return "Cyber Bot Console is Live!"
 
-def run(): 
+@app.route('/')
+def home():
+    return "🌐 CYBER BOT SYSTEM: OPERATIONAL AND ALIVE."
+
+def run_flask():
+    # Render等の環境に対応するためポート8080でバインド
     app.run(host='0.0.0.0', port=8080)
 
-def keep_alive(): 
-    threading.Thread(target=run).start()
+def keep_alive():
+    t = threading.Thread(target=run_flask)
+    t.daemon = True
+    t.start()
 
-keep_alive()
-client.run(TOKEN)
+
+# --- [STEP 7] メイン実行処理 ---
+if __name__ == "__main__":
+    if not TOKEN:
+        print("❌ [CRITICAL ERROR] 環境変数 'DISCORD_TOKEN' が設定されていません。システムを終了します。")
+        sys.exit(1)
+        
+    # 常時起動用 Flask サーバーを別スレッドで開始
+    print("📡 [SYSTEM INIT] Flask Webサーバーを起動しています（ポート 8080）...")
+    keep_alive()
+    
+    # Discord Bot 起動
+    print("🤖 [SYSTEM INIT] Discordクライアントを接続しています...")
+    client.run(TOKEN)
