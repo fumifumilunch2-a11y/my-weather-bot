@@ -175,15 +175,34 @@ async def analyze_site_command(interaction: discord.Interaction, url: str):
     await interaction.followup.send(reply_msg)
 
 # コマンド2： /gateway
-@client.tree.command(name="gateway", description="ゲートウェイの稼働ステータスを単独報告します")
+@client.tree.command(
+    name="gateway",
+    description="ゲートウェイの稼働ステータスを単独報告します"
+)
 async def gateway_command(interaction: discord.Interaction):
-    reply = "
-http://googleusercontent.com/immersive_entry_chip/0
-http://googleusercontent.com/immersive_entry_chip/1
-http://googleusercontent.com/immersive_entry_chip/2
-http://googleusercontent.com/immersive_entry_chip/3
-http://googleusercontent.com/immersive_entry_chip/4
 
+    uptime = int(time.time() - START_TIME)
+
+    days = uptime // 86400
+    hours = (uptime % 86400) // 3600
+    minutes = (uptime % 3600) // 60
+    seconds = uptime % 60
+
+    reply = (
+        f"🛰️ **【GATEWAY STATUS REPORT】**\n"
+        f"```ml\n"
+        f"■==================================================■\n"
+        f"  [NETWORK CORE STATUS]\n"
+        f"■==================================================■\n"
+        f"  ▶ STATUS      : ONLINE\n"
+        f"  ▶ UPTIME      : {days}d {hours}h {minutes}m {seconds}s\n"
+        f"  ▶ NODE STATE  : OPERATIONAL\n"
+        f"  ▶ CONNECTION  : STABLE\n"
+        f"■==================================================■\n"
+        f"```"
+    )
+
+    await interaction.response.send_message(reply)
 ---
 
 ### 📄 render_bot.py 【後半】
