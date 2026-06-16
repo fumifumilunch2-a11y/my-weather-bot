@@ -476,6 +476,186 @@ async def word_counter_command(interaction: discord.Interaction, text: str):
         f"====================================```"
     )
     await interaction.response.send_message(reply)
+    # ====================================================================
+# 🚀 追加新機能セクション（17. 〜 26.）
+# 【STEP 5】の 16. /word_counter のすぐ後ろに貼り付けてください
+# ====================================================================
+
+import base64
+import random
+import string
+import uuid
+
+# 17. /base64_encode
+@client.tree.command(name="base64_encode", description="入力テキストをBase64形式のサイバー暗号テキストにエンコードします")
+@app_commands.describe(text="エンコードしたい文字列")
+async def base64_encode_command(interaction: discord.Interaction, text: str):
+    try:
+        encoded = base64.b64encode(text.encode('utf-8')).decode('utf-8')
+        reply = (
+            f"🔒 **【BASE64 ENCODE COMPLETED】**\n"
+            f"```md\n"
+            f"# RAW TEXT : {text}\n"
+            f"* ENCODED  : {encoded}\n"
+            f"----------------------------------------------------```"
+        )
+        await interaction.response.send_message(reply)
+    except Exception as e:
+        await interaction.response.send_message(f"❌ エンコードエラー: {e}", ephemeral=True)
+
+# 18. /base64_decode
+@client.tree.command(name="base64_decode", description="Base64形式の暗号テキストを元の文字列に復号・デコードします")
+@app_commands.describe(b64_text="デコードしたいBase64文字列")
+async def base64_decode_command(interaction: discord.Interaction, b64_text: str):
+    try:
+        decoded = base64.b64decode(b64_text.encode('utf-8')).decode('utf-8')
+        reply = (
+            f"🔓 **【BASE64 DECODE COMPLETED】**\n"
+            f"```md\n"
+            f"# B64 TEXT : {b64_text}\n"
+            f"* DECODED  : {decoded}\n"
+            f"----------------------------------------------------```"
+        )
+        await interaction.response.send_message(reply)
+    except Exception:
+        await interaction.response.send_message("❌ デコードに失敗しました。正しいBase64形式ではありません。", ephemeral=True)
+
+# 19. /password_gen
+@client.tree.command(name="password_gen", description="ハッカーの侵入を防ぐ、解読不可能な安全なランダムパスワードを生成します")
+@app_commands.describe(length="パスワードの長さ（8〜32文字、デフォルト16）")
+async def password_gen_command(interaction: discord.Interaction, length: int = 16):
+    if length < 8 or length > 32:
+        await interaction.response.send_message("❌ 安全性のため、長さは8文字以上32文字以下で指定してください。", ephemeral=True)
+        return
+        
+    chars = string.ascii_letters + string.digits + "!@#$%^&*()_+-="
+    password = "".join(random.choice(chars) for _ in range(length))
+    
+    reply = (
+        f"🛡️ **【SECURE PASSWORD GENERATED】**\n"
+        f"あなた専用の強力なパスワードを生成しました（個別表示）。\n"
+        f"||`{password}`||\n"
+        f"*※クリックで表示。周囲の覗き見にご注意ください。*"
+    )
+    # 本人のみ見える隠しメッセージ(ephemeral)として送信
+    await interaction.response.send_message(reply, ephemeral=True)
+
+# 20. /binary_converter
+@client.tree.command(name="binary_converter", description="テキストを機械が読み取る「0」と「1」の2進数バイナリデータに変換します")
+@app_commands.describe(text="バイナリ変換したい文字列")
+async def binary_converter_command(interaction: discord.Interaction, text: str):
+    try:
+        binary_str = " ".join(format(byte, '08b') for byte in text.encode('utf-8'))
+        if len(binary_str) > 1900:
+            binary_str = binary_str[:1900] + "... [LIMIT OVER]"
+            
+        reply = (
+            f"👾 **【TEXT TO BINARY MATRIX】**\n"
+            f"```ml\n"
+            f"■ INPUT : {text}\n"
+            f"----------------------------------------------------\n"
+            f"{binary_str}\n"
+            f"■==================================================■```"
+        )
+        await interaction.response.send_message(reply)
+    except Exception as e:
+        await interaction.response.send_message(f"❌ 変換エラー: {e}", ephemeral=True)
+
+# 21. /system_load
+@client.tree.command(name="system_load", description="現在のコアサーバーの疑似リソース負荷状態をミリ秒単位でシミュレート解析します")
+async def system_load_command(interaction: discord.Interaction):
+    cpu = random.randint(12, 45)
+    ram = random.randint(30, 68)
+    network = random.choice(["STABLE", "NOMINAL", "OPTIMAL"])
+    
+    reply = (
+        f"⚡ **【VIRTUAL RESOURCE METRICS LOG】**\n"
+        f"```ml\n"
+        f"・CPU CORE LOAD : {cpu}% [{'█' * (cpu // 5)}{' ' * (20 - cpu // 5)}]\n"
+        f"・RAM ALLOCATE  : {ram}% [{'█' * (ram // 5)}{' ' * (20 - ram // 5)}]\n"
+        f"・NETWORK THRU  : {network}\n"
+        f"・CORE TEMP     : {random.randint(40, 55)} °C\n"
+        f"====================================```"
+    )
+    await interaction.response.send_message(reply)
+
+# 22. /uuid_generator
+@client.tree.command(name="uuid_generator", description="重複確率が限りなくゼロに近い、世界で唯一の識別子(UUID v4)を生成します")
+async def uuid_generator_command(interaction: discord.Interaction):
+    new_uuid = str(uuid.uuid4()).upper()
+    reply = (
+        f"🆔 **【GENERATE UNIQUE IDENTIFIER】**\n"
+        f"```md\n"
+        f"# UUIDv4 ALGORITHM SUCCESS\n"
+        f"> KEY: {new_uuid}\n"
+        f"----------------------------------------------------```"
+    )
+    await interaction.response.send_message(reply)
+
+# 23. /epoch_converter
+@client.tree.command(name="epoch_converter", description="現在の世界標準「Unixエポックタイム」をリアルタイムでミリ秒抽出します")
+async def epoch_converter_command(interaction: discord.Interaction):
+    now_epoch = int(time.time())
+    reply = (
+        f"⏳ **【UNIX TIMESTAMP SALVAGE】**\n"
+        f"```ml\n"
+        f"・CURRENT EPOCH : {now_epoch}\n"
+        f"・HEX FORMAT    : {hex(now_epoch).upper()}\n"
+        f"------------------------------------\n"
+        f"コンピューターが時を刻む基準の絶対秒数です。```"
+    )
+    await interaction.response.send_message(reply)
+
+# 24. /cyber_fortune
+@client.tree.command(name="cyber_fortune", description="今日のメインシステムとの同期率（あなたのサイバーデバッグ・コード開発運）を占います")
+async def cyber_fortune_command(interaction: discord.Interaction):
+    fortunes = [
+        ("🌟 超大吉 [CRITICAL SUCCESS]", "コードが一発で動く奇跡のバグゼロデー。ビルド速度も通常の3倍です。"),
+        ("🟢 吉 [OPTIMAL STABLE]", "スタックオーバーフローを開かずにエラーが解決するでしょう。ラッキーキーは[Tab]。"),
+        ("🟡 中吉 [NOMINAL]", "タイポを1つ修正するだけで動く安定した運勢。息抜きに水分補給を。"),
+        ("⚡ 凶 [BUG DETECTED]", "セミコロンの打ち忘れ（`;`）に注意。バックアップを多めに取りましょう。"),
+        ("🚨 大凶 [KERNEL PANIC]", "予期せぬインデントエラーの予感。コーヒーを飲んで一度落ち着くのが吉。")
+    ]
+    selected = random.choice(fortunes)
+    
+    reply = (
+        f"🔮 **【CYBERNETIC SYNCHRONIZATION FORTUNE】**\n"
+        f"ユーザー: {interaction.user.mention} への診断結果：\n"
+        f"```md\n"
+        f"# 運勢: {selected[0]}\n"
+        f"> 解析結果: {selected[1]}\n"
+        f"----------------------------------------------------```"
+    )
+    await interaction.response.send_message(reply)
+
+# 25. /dice
+@client.tree.command(name="dice", description="指定した面数のサイバーダイス（サイコロ）を投げ、完全ランダムな乱数を算出します")
+@app_commands.describe(sides="サイコロの面数（例: 6, 20, 100）")
+async def dice_command(interaction: discord.Interaction, sides: int = 6):
+    if sides < 2:
+        await interaction.response.send_message("❌ 2面以上のサイコロを指定してください。", ephemeral=True)
+        return
+        
+    result = random.randint(1, sides)
+    reply = f"🎲 **【CYBER DICE ROLL】** `{sides}`面ダイスを振りました ➡️ 出目: **`{result}`**"
+    await interaction.response.send_message(reply)
+
+# 26. /text_diff
+@client.tree.command(name="text_diff", description="2つの短い文字列の長さと、完全一致しているかを高速コンペア（比較）します")
+@app_commands.describe(text1="比較する文字列1", text2="比較する文字列2")
+async def text_diff_command(interaction: discord.Interaction, text1: str, text2: str):
+    is_match = "🟢 MATCH (完全一致)" if text1 == text2 else "🚨 MISMATCH (不一致)"
+    
+    reply = (
+        f"📊 **【STRING COMPARED ENGINE】**\n"
+        f"```ml\n"
+        f"・TEXT 1 LEN : {len(text1)} chars\n"
+        f"・TEXT 2 LEN : {len(text2)} chars\n"
+        f"------------------------------------\n"
+        f"・STATUS     : {is_match}\n"
+        f"====================================```"
+    )
+    await interaction.response.send_message(reply)
 
 
 # --- [STEP 6] Render常時起動維持用 Flaskダミーサーバー内蔵 ---
